@@ -1,309 +1,318 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Food Cart Checkout</title>
-    <!-- Load Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Configure Tailwind for Inter font -->
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f7f7f7;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minimal Food Cart</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #fafafa;
+      color: #1f2937;
+    }
+    .card {
+      background: white;
+      border-radius: 1.25rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: all 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+    }
+    #cart-items::-webkit-scrollbar {
+      width: 6px;
+    }
+    #cart-items::-webkit-scrollbar-thumb {
+      background-color: #f59e0b;
+      border-radius: 10px;
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amber: '#f59e0b',
+            dark: '#1f2937',
+          }
         }
-        /* Hide scrollbar for aesthetic on cart items, but allow scrolling */
-        #cart-items::-webkit-scrollbar {
-            width: 0;
-            height: 0;
-        }
-        #cart-items {
-            -ms-overflow-style: none;  /* IE and Edge */
-            scrollbar-width: none;  /* Firefox */
-        }
-    </style>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'primary-gold': '#ffc107',
-                        'dark-text': '#1f2937',
-                        'light-bg': '#fcfcfc',
-                    },
-                    boxShadow: {
-                        'custom': '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
-                    }
-                }
-            }
-        }
-    </script>
+      }
+    };
+  </script>
 </head>
-<body class="p-4 md:p-8 min-h-screen">
 
-    <!-- Modal -->
-    <div id="message-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
-            <h3 id="modal-title" class="text-xl font-semibold mb-3 text-dark-text"></h3>
-            <p id="modal-message" class="text-gray-600 mb-6"></p>
-            <button onclick="closeModal()" class="w-full py-2 bg-primary-gold text-dark-text font-bold rounded-lg hover:bg-yellow-500 transition duration-150">Close</button>
+<body class="bg-gray-50 p-6">
+
+  <!-- HEADER -->
+  <header class="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-start md:items-center">
+    <h1 class="text-3xl font-semibold text-dark flex items-center gap-2">
+      <i data-lucide="utensils-crossed" class="w-7 h-7 text-amber"></i>
+      Food Cart <span class="text-amber font-bold">+</span>
+    </h1>
+    <div class="relative mt-4 md:mt-0 w-full md:w-80">
+      <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5"></i>
+      <input id="search-bar" oninput="searchDishes(this.value)" placeholder="Search your favorite..."
+        class="w-full py-2.5 pl-10 pr-4 border border-gray-200 rounded-full focus:ring-amber focus:border-amber bg-white shadow-sm" />
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto grid lg:grid-cols-3 gap-10">
+    <!-- MENU -->
+    <section class="lg:col-span-2">
+      <!-- Categories -->
+      <div class="flex flex-wrap gap-2 mb-6">
+        <button class="category-btn px-4 py-2 rounded-full bg-amber text-white text-sm font-medium shadow hover:opacity-90" onclick="filterDishes('All')">All</button>
+        <button class="category-btn px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-sm hover:bg-amber hover:text-white transition" onclick="filterDishes('Burger')">
+          🍔 Burger
+        </button>
+        <button class="category-btn px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-sm hover:bg-amber hover:text-white transition" onclick="filterDishes('Noodles')">
+          🍜 Noodles
+        </button>
+        <button class="category-btn px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-sm hover:bg-amber hover:text-white transition" onclick="filterDishes('Cupcake')">
+          🧁 Cupcake
+        </button>
+        <button class="category-btn px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-sm hover:bg-amber hover:text-white transition" onclick="filterDishes('Dessert')">
+          🍰 Dessert
+        </button>
+      </div>
+
+      <!-- Dish Grid -->
+      <div id="dish-list" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- CART -->
+    <section class="card p-6 sticky top-8 h-fit">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold flex items-center gap-2">
+          <i data-lucide="shopping-cart" class="w-5 h-5 text-amber"></i> Cart
+        </h2>
+        <span class="text-sm text-gray-500">Review Order</span>
+      </div>
+
+      <!-- Order Type -->
+      <div class="flex space-x-2 bg-gray-100 p-1 rounded-full mb-5">
+        <button onclick="setOrderType('Dine-In')" id="type-dine" class="flex-1 py-2 text-sm bg-white text-dark font-medium rounded-full shadow">Dine-In</button>
+        <button onclick="setOrderType('Take-Out')" id="type-take" class="flex-1 py-2 text-sm text-gray-600 rounded-full hover:bg-gray-200">Take-Out</button>
+        <button onclick="setOrderType('Delivery')" id="type-delivery" class="flex-1 py-2 text-sm text-gray-600 rounded-full hover:bg-gray-200">Delivery</button>
+      </div>
+
+      <!-- Cart Items -->
+      <div id="cart-items" class="space-y-4 mb-6 max-h-96 overflow-y-auto"></div>
+      <div id="cart-empty-state" class="text-center text-gray-400 py-10">
+        <i data-lucide="shopping-bag" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+        <p>Your cart is empty</p>
+      </div>
+
+      <!-- Totals -->
+      <div class="border-t border-gray-200 pt-4 space-y-2 text-sm">
+        <div class="flex justify-between"><span>Subtotal</span><span>₱<span id="subtotal">0.00</span></span></div>
+        <div class="flex justify-between"><span>Tax (5%)</span><span>₱<span id="tax">0.00</span></span></div>
+        <div class="flex justify-between font-semibold border-t border-dashed border-gray-300 pt-3 mt-2 text-base">
+          <span>Total</span><span>₱<span id="total-amount">0.00</span></span>
         </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="mt-6 space-y-2">
+        <button onclick="placeOrder()" class="w-full py-3 bg-amber text-white rounded-full font-medium hover:bg-yellow-500 transition flex items-center justify-center gap-2">
+          <i data-lucide="check-circle" class="w-4 h-4"></i> Place Order
+        </button>
+        <button onclick="clearCart()" class="w-full py-3 border border-gray-300 text-gray-700 rounded-full font-medium hover:bg-gray-100 flex items-center justify-center gap-2">
+          <i data-lucide="trash-2" class="w-4 h-4"></i> Clear Cart
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <div id="message-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-xl shadow-lg w-80 text-center">
+      <i data-lucide="check-circle" class="w-10 h-10 mx-auto text-amber mb-3"></i>
+      <h3 id="modal-title" class="text-lg font-semibold mb-2"></h3>
+      <p id="modal-message" class="text-gray-600 mb-5"></p>
+      <button onclick="closeModal()" class="w-full py-2 bg-amber text-white rounded-full hover:bg-yellow-500 transition">Close</button>
     </div>
+  </div>
 
-    <div class="max-w-7xl mx-auto">
-        <main class="grid lg:grid-cols-3 gap-8">
+  <script>
+    const DISHES = [
+      { id: 1, name: "Classic Cheeseburger", price: 200, category: "Burger", imageUrl: "https://placehold.co/400x300/fef3c7/78350f?text=Cheeseburger" },
+      { id: 2, name: "Spicy Kimchi Ramen", price: 250, category: "Noodles", imageUrl: "https://placehold.co/400x300/dbeafe/1e3a8a?text=Kimchi+Ramen" },
+      { id: 3, name: "Chocolate Cupcake", price: 80, category: "Cupcake", imageUrl: "https://placehold.co/400x300/fecaca/991b1b?text=Chocolate+Cupcake" },
+      { id: 4, name: "Mango Sticky Rice", price: 150, category: "Dessert", imageUrl: "https://placehold.co/400x300/fff7ed/b45309?text=Mango+Dessert" },
+      { id: 5, name: "Iced Caramel Latte", price: 120, category: "Dessert", imageUrl: "https://placehold.co/400x300/fef9c3/92400e?text=Caramel+Latte" },
+      { id: 6, name: "Red Velvet Cupcake", price: 90, category: "Cupcake", imageUrl: "https://placehold.co/400x300/fef2f2/ef4444?text=Red+Velvet" },
+    ];
 
-            <!-- LEFT COLUMN: Menu/Items -->
-            <section class="lg:col-span-2 bg-white p-6 md:p-8 rounded-xl shadow-lg">
-                <header class="flex flex-col md:flex-row md:items-center justify-between mb-8">
-                    <h1 class="text-3xl font-light text-dark-text mb-4 md:mb-0">
-                        Hello there!, <span class="font-semibold">User</span>
-                    </h1>
-                    <div class="relative w-full md:w-80">
-                        <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                        </svg>
-                        <input type="text" placeholder="What do you want to eat?" class="w-full py-2 pl-10 pr-4 border border-gray-200 rounded-lg focus:ring-primary-gold focus:border-primary-gold transition">
-                    </div>
-                </header>
+    let cart = [];
+    let currentFilter = "All";
+    let orderType = "Dine-In";
 
-                <!-- Categories -->
-                <div class="mb-8">
-                    <h2 class="text-lg font-semibold text-gray-700 mb-4">Category</h2>
-                    <div class="flex flex-wrap gap-3">
-                        <button class="category-btn flex flex-col items-center p-3 rounded-xl bg-primary-gold text-dark-text shadow-sm hover:shadow-md transition duration-150 transform hover:-translate-y-0.5" onclick="filterDishes('All')">
-                            <span class="text-2xl">🧁</span>
-                            <span class="text-sm mt-1 font-medium">All</span>
-                        </button>
-                        <button class="category-btn flex flex-col items-center p-3 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 shadow-sm transition duration-150" onclick="filterDishes('Cupcake')">
-                            <span class="text-2xl">🧁</span>
-                            <span class="text-sm mt-1">Cupcake</span>
-                        </button>
-                        <button class="category-btn flex flex-col items-center p-3 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 shadow-sm transition duration-150" onclick="filterDishes('Burger')">
-                            <span class="text-2xl">🍔</span>
-                            <span class="text-sm mt-1">Burger</span>
-                        </button>
-                        <button class="category-btn flex flex-col items-center p-3 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 shadow-sm transition duration-150" onclick="filterDishes('Noodles')">
-                            <span class="text-2xl">🍜</span>
-                            <span class="text-sm mt-1">Noodles</span>
-                        </button>
-                        <button class="category-btn flex flex-col items-center p-3 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 shadow-sm transition duration-150" onclick="filterDishes('Dessert')">
-                            <span class="text-2xl">🍰</span>
-                            <span class="text-sm mt-1">Dessert</span>
-                        </button>
-                    </div>
-                </div>
+    function openModal(title, message) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').innerHTML = message;
+      document.getElementById('message-modal').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('message-modal').classList.add('hidden');
+    }
 
-                <!-- Dishes -->
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-700 mb-4">Popular Dishes</h2>
-                    <div id="dish-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"></div>
-                </div>
-            </section>
+    function renderDishes(filter = 'All', searchTerm = '') {
+      const dishList = document.getElementById('dish-list');
+      dishList.innerHTML = '';
+      const filtered = DISHES.filter(d =>
+        (filter === 'All' || d.category === filter) &&
+        d.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      if (!filtered.length) {
+        dishList.innerHTML = '<p class="text-center text-gray-500 py-10 col-span-full">No dishes found.</p>';
+        return;
+      }
+      filtered.forEach(dish => {
+        dishList.innerHTML += `
+          <div class="card overflow-hidden">
+            <img src="${dish.imageUrl}" alt="${dish.name}" class="w-full h-40 object-cover">
+            <div class="p-4">
+              <p class="font-medium text-gray-800 mb-1">${dish.name}</p>
+              <p class="text-sm text-gray-500 mb-3">${dish.category}</p>
+              <div class="flex justify-between items-center">
+                <span class="font-semibold text-dark">₱${dish.price.toFixed(2)}</span>
+                <button onclick="addToCart(${dish.id})" class="px-3 py-2 bg-amber text-white text-sm rounded-full flex items-center gap-1 hover:bg-yellow-500 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Add
+                </button>
+              </div>
+            </div>
+          </div>`;
+      });
+      lucide.createIcons();
+    }
 
-            <!-- RIGHT COLUMN: Cart -->
-            <section class="lg:col-span-1 bg-white p-6 md:p-8 rounded-xl shadow-lg h-fit sticky top-8">
-                <h1 class="text-xl font-bold text-dark-text mb-2">Food Cart</h1>
-                <p class="text-sm text-gray-500 mb-6">Checkout Area</p>
+    function filterDishes(category) {
+      currentFilter = category;
+      document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('bg-amber', 'text-white'));
+      const map = { 'All': 0, 'Burger': 1, 'Noodles': 2, 'Cupcake': 3, 'Dessert': 4 };
+      document.querySelectorAll('.category-btn')[map[category]].classList.add('bg-amber', 'text-white');
+      renderDishes(currentFilter, document.getElementById('search-bar').value);
+    }
 
-                <!-- Delivery Options -->
-                <div class="flex space-x-2 bg-gray-100 p-1 rounded-lg mb-8">
-                    <button class="flex-1 py-2 text-sm font-medium bg-white text-dark-text rounded-lg shadow-md transition duration-150">Dine in</button>
-                    <button class="flex-1 py-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-200 transition duration-150">Take Out</button>
-                    <button class="flex-1 py-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-200 transition duration-150">Delivery</button>
-                </div>
+    function searchDishes(query) {
+      renderDishes(currentFilter, query);
+    }
 
-                <!-- Cart Items List -->
-                <div id="cart-items" class="space-y-4 mb-8 max-h-96 overflow-y-auto pr-2">
-                    <div id="cart-empty-state" class="text-center text-gray-500 py-12">Your cart is empty. Add some dishes!</div>
-                </div>
+    function addToCart(id) {
+      const dish = DISHES.find(d => d.id === id);
+      const existing = cart.find(i => i.id === id);
+      if (existing) existing.quantity++;
+      else cart.push({ ...dish, quantity: 1 });
+      saveCart();
+      renderCart();
+      openModal("Added to Cart", `${dish.name} added successfully.`);
+    }
 
-                <!-- Totals -->
-                <div class="border-t border-gray-200 pt-6 space-y-3">
-                    <div class="flex justify-between text-base">
-                        <span class="text-gray-600">Subtotal</span>
-                        <span class="font-medium text-dark-text">₱<span id="subtotal">0.00</span></span>
-                    </div>
-                    <div class="flex justify-between text-base">
-                        <span class="text-gray-600">Tax 5%</span>
-                        <span class="font-medium text-dark-text">₱<span id="tax">0.00</span></span>
-                    </div>
-                    <div class="flex justify-between text-lg font-bold border-t border-dashed border-gray-300 pt-3 mt-3">
-                        <span class="text-dark-text">Total Amount</span>
-                        <span class="text-dark-text">₱<span id="total-amount">0.00</span></span>
-                    </div>
-                </div>
+    function renderCart() {
+      const container = document.getElementById('cart-items');
+      const empty = document.getElementById('cart-empty-state');
+      if (!cart.length) {
+        empty.style.display = 'block';
+        container.innerHTML = '';
+        updateTotals();
+        return;
+      }
+      empty.style.display = 'none';
+      container.innerHTML = cart.map(item => `
+        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+          <div>
+            <p class="text-sm font-medium">${item.name}</p>
+            <p class="text-xs text-gray-500">₱${item.price.toFixed(2)}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="updateQuantity(${item.id}, -1)" class="text-gray-500 hover:text-red-500"><i data-lucide="minus" class="w-4 h-4"></i></button>
+            <span class="text-sm font-medium">${item.quantity}</span>
+            <button onclick="updateQuantity(${item.id}, 1)" class="text-gray-500 hover:text-green-500"><i data-lucide="plus" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `).join('');
+      updateTotals();
+      lucide.createIcons();
+    }
 
-                <!-- Actions -->
-                <div class="mt-8 space-y-4">
-                    <button onclick="placeOrder()" class="w-full py-3 bg-primary-gold text-dark-text font-bold text-lg rounded-xl shadow-lg hover:bg-yellow-500 transition duration-150">Place Order</button>
-                    <button onclick="clearCart()" class="w-full py-3 bg-white border border-gray-300 text-gray-700 font-bold text-lg rounded-xl shadow-md hover:bg-gray-50 transition duration-150">Clear Cart</button>
-                </div>
-            </section>
+    function updateQuantity(id, delta) {
+      const index = cart.findIndex(i => i.id === id);
+      if (index > -1) {
+        cart[index].quantity += delta;
+        if (cart[index].quantity <= 0) cart.splice(index, 1);
+        saveCart();
+        renderCart();
+      }
+    }
 
-        </main>
-    </div>
+    function updateTotals() {
+      const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      const tax = subtotal * 0.05;
+      const total = subtotal + tax;
+      document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+      document.getElementById('tax').textContent = tax.toFixed(2);
+      document.getElementById('total-amount').textContent = total.toFixed(2);
+    }
 
-    <script>
-        const DISHES = [
-            { id: 1, name: "Original Chess Meat Burger with Chips", price: 200, category: "Burger", imageUrl: "https://placehold.co/400x300/f3f4f6/374151?text=Meat+Burger" },
-            { id: 2, name: "Spicy Kimchi Noodles (Veg Option)", price: 250, category: "Noodles", imageUrl: "https://placehold.co/400x300/dbeafe/1e3a8a?text=Kimchi+Noodles" },
-            { id: 3, name: "Chocolate Lava Cupcake", price: 80, category: "Cupcake", imageUrl: "https://placehold.co/400x300/fecaca/991b1b?text=Lava+Cupcake" },
-            { id: 4, name: "Classic Beef Bulgogi Bowl", price: 320, category: "Burger", imageUrl: "https://placehold.co/400x300/d1fae5/065f46?text=Bulgogi+Bowl" },
-            { id: 5, name: "Mango Sticky Rice Dessert", price: 150, category: "Dessert", imageUrl: "https://placehold.co/400x300/fff7ed/b45309?text=Mango+Dessert" },
-            { id: 6, name: "Iced Caramel Macchiato", price: 120, category: "Dessert", imageUrl: "https://placehold.co/400x300/fef3c7/a16207?text=Iced+Coffee" },
-            { id: 7, name: "Truffle Fries (Large)", price: 180, category: "Burger", imageUrl: "https://placehold.co/400x300/e5e7eb/4b5563?text=Truffle+Fries" },
-            { id: 8, name: "Miso Ramen Deluxe", price: 280, category: "Noodles", imageUrl: "https://placehold.co/400x300/f0f9ff/0c4a6e?text=Miso+Ramen" },
-            { id: 9, name: "Red Velvet Cupcake", price: 90, category: "Cupcake", imageUrl: "https://placehold.co/400x300/fef2f2/ef4444?text=Red+Velvet" },
-        ];
+    function clearCart() {
+      if (!cart.length) {
+        openModal("Cart Empty", "There’s nothing to clear!");
+        return;
+      }
+      cart = [];
+      saveCart();
+      renderCart();
+      openModal("Cart Cleared", "All items have been removed.");
+    }
 
-        let cart = [];
+    function setOrderType(type) {
+      orderType = type;
+      document.querySelectorAll('[id^="type-"]').forEach(b => b.classList.remove('bg-white', 'text-dark', 'shadow'));
+      document.getElementById(`type-${type.toLowerCase().replace('-', '')}`).classList.add('bg-white', 'text-dark', 'shadow');
+    }
 
-        function openModal(title, message) {
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-message').textContent = message;
-            document.getElementById('message-modal').classList.remove('hidden');
-        }
+    function placeOrder() {
+      if (!cart.length) {
+        openModal("Order Failed", "Add some food first!");
+        return;
+      }
+      const total = document.getElementById('total-amount').textContent;
+      const details = cart.map(i => `${i.name} ×${i.quantity}`).join('<br>');
+      openModal("Order Placed!", `
+        <strong>Your Order:</strong><br>${details}<br><br>
+        <strong>Total:</strong> ₱${total}<br>
+        <strong>Mode:</strong> ${orderType}<br><br>
+        Thank you for your order! 🍽
+      `);
+      cart = [];
+      saveCart();
+      renderCart();
+    }
 
-        function closeModal() {
-            document.getElementById('message-modal').classList.add('hidden');
-        }
+    function saveCart() {
+      localStorage.setItem('cart', JSON.stringify(cart));
+    }
 
-        function renderDishes(filter = 'All') {
-            const dishList = document.getElementById('dish-list');
-            dishList.innerHTML = '';
-            const filteredDishes = DISHES.filter(dish => filter === 'All' || dish.category === filter);
-            if (filteredDishes.length === 0) {
-                dishList.innerHTML = '<p class="text-center text-gray-500 py-12 col-span-full">No dishes found in this category.</p>';
-                return;
-            }
-            filteredDishes.forEach(dish => {
-                const descriptionLine = dish.category === 'Burger' ? 'with Chips (Non Veg)' : `(${dish.category})`;
-                const card = `
-                    <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition duration-300">
-                        <img src="${dish.imageUrl}" alt="${dish.name}" class="w-full h-40 object-cover" onerror="this.onerror=null; this.src='https://placehold.co/400x300/cccccc/333333?text=Dish+Placeholder';">
-                        <div class="p-0"> 
-                            <div class="px-4 py-2">
-                                <p class="text-sm font-medium text-gray-800">${dish.name}</p>
-                                <p class="text-xs text-gray-500">${descriptionLine}</p>
-                            </div>
-                            <div class="flex justify-between items-center bg-primary-gold p-3 rounded-b-xl">
-                                <p class="text-xl font-bold text-dark-text">₱${dish.price.toFixed(2)}</p>
-                                <button onclick="addToCart(${dish.id})" class="py-2 px-4 bg-white text-dark-text font-semibold text-sm rounded-lg hover:bg-gray-100 transition duration-150 shadow-md">Add to Cart</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                dishList.innerHTML += card;
-            });
-        }
+    function loadCart() {
+      const saved = localStorage.getItem('cart');
+      if (saved) cart = JSON.parse(saved);
+      renderCart();
+    }
 
-        function filterDishes(category) {
-            document.querySelectorAll('.category-btn').forEach(btn => {
-                btn.classList.remove('bg-primary-gold', 'text-dark-text', 'shadow-md', 'transform', 'hover:-translate-y-0.5');
-                btn.classList.add('bg-gray-100', 'text-gray-700', 'shadow-sm', 'hover:bg-gray-200');
-            });
-            const categoryMap = { 'All': 0, 'Cupcake': 1, 'Burger': 2, 'Noodles': 3, 'Dessert': 4 };
-            const index = categoryMap[category];
-            const activeBtn = document.querySelectorAll('.category-btn')[index];
-            if (activeBtn) {
-                activeBtn.classList.remove('bg-gray-100', 'text-gray-700', 'shadow-sm', 'hover:bg-gray-200');
-                activeBtn.classList.add('bg-primary-gold', 'text-dark-text', 'shadow-md', 'transform', 'hover:-translate-y-0.5');
-            }
-            renderDishes(category);
-        }
-
-        function addToCart(dishId) {
-            const dish = DISHES.find(d => d.id === dishId);
-            const cartItemIndex = cart.findIndex(item => item.id === dishId);
-            if (cartItemIndex > -1) {
-                cart[cartItemIndex].quantity += 1;
-            } else {
-                cart.push({ id: dish.id, name: dish.name, price: dish.price, quantity: 1 });
-            }
-            renderCart();
-        }
-
-        function renderCart() {
-            const cartItemsContainer = document.getElementById('cart-items');
-            cartItemsContainer.innerHTML = '';
-            if (cart.length === 0) {
-                document.getElementById('cart-empty-state').style.display = 'block';
-            } else {
-                document.getElementById('cart-empty-state').style.display = 'none';
-                cart.forEach(item => {
-                    const totalItemPrice = item.price * item.quantity;
-                    const itemElement = `
-                        <div class="flex items-start space-x-4 p-3 bg-white border border-gray-100 rounded-xl shadow-custom">
-                            <img src="${DISHES.find(d => d.id === item.id).imageUrl}" alt="${item.name}" class="w-14 h-14 object-cover rounded-lg flex-shrink-0" onerror="this.onerror=null; this.src='https://placehold.co/64x64/cccccc/333333?text=Item';">
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-gray-800">${item.name}</p>
-                                <p class="text-xs text-gray-500">P${item.price.toFixed(2)}</p>
-                            </div>
-                            <div class="flex flex-col items-end flex-shrink-0">
-                                <p class="text-sm font-bold text-dark-text mb-1">₱${totalItemPrice.toFixed(2)}</p>
-                                <div class="flex items-center space-x-1 text-gray-600 bg-gray-100 rounded-lg px-1">
-                                    <button onclick="updateQuantity(${item.id}, -1)" class="text-lg leading-none text-red-500 font-bold hover:text-red-700 transition w-5 h-5 flex items-center justify-center">-</button>
-                                    <span class="text-xs px-0.5 font-semibold">${item.quantity}</span>
-                                    <button onclick="updateQuantity(${item.id}, 1)" class="text-lg leading-none text-green-500 font-bold hover:text-green-700 transition w-5 h-5 flex items-center justify-center">+</button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    cartItemsContainer.innerHTML += itemElement;
-                });
-            }
-            updateTotals();
-        }
-
-        function updateQuantity(dishId, delta) {
-            const cartItemIndex = cart.findIndex(item => item.id === dishId);
-            if (cartItemIndex > -1) {
-                cart[cartItemIndex].quantity += delta;
-                if (cart[cartItemIndex].quantity <= 0) cart.splice(cartItemIndex, 1);
-                renderCart();
-            }
-        }
-
-        function updateTotals() {
-            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-            const TAX_RATE = 0.05;
-            const tax = subtotal * TAX_RATE;
-            const totalAmount = subtotal + tax;
-            document.getElementById('subtotal').textContent = subtotal.toFixed(2);
-            document.getElementById('tax').textContent = tax.toFixed(2);
-            document.getElementById('total-amount').textContent = totalAmount.toFixed(2);
-        }
-
-        function clearCart() {
-            if (cart.length === 0) {
-                openModal("Cart Empty", "Your cart is already empty!");
-                return;
-            }
-            cart = [];
-            renderCart();
-            openModal("Cart Cleared", "All items have been removed from your cart.");
-        }
-
-        function placeOrder() {
-            if (cart.length === 0) {
-                openModal("Order Failed", "Please add items to your cart before placing an order.");
-                return;
-            }
-            const total = document.getElementById('total-amount').textContent;
-            openModal("Order Placed Successfully!", `Your order totaling ₱${total} has been placed. Thank you for shopping with us!`);
-            cart = [];
-            renderCart();
-        }
-
-        window.onload = function() {
-            filterDishes('All'); 
-            renderCart();
-        };
-
-
-        
-    </script>
+    window.onload = () => {
+      loadCart();
+      filterDishes('All');
+      lucide.createIcons();
+    };
+  </script>
 </body>
 </html>
